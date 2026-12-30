@@ -267,7 +267,7 @@ const AdministrativeStaff = () => {
                                         {filteredStaff.length > 0 ? (
                                             filteredStaff.map((staff, idx) => (
                                                 <motion.tr
-                                                    key={staff.id}
+                                                    key={staff._key || staff.id || `${staff.name}-${staff.designation}`}
                                                     initial={{ opacity: 0, y: 15 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, scale: 0.95 }}

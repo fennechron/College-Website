@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, X, Home, ChevronDown, ChevronRight, Bell } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, Home, ChevronDown, ChevronRight, Bell, GraduationCap } from 'lucide-react';
 import collegeLogo from '../../assets/cec122.png';
 import ktulogo from '../../assets/ktu.png';
 import ihrdlogo from '../../assets/ihrd.png';
@@ -26,8 +26,11 @@ const navItems = [
                 label: 'Facilities', path: '#', hasSubDropdown: true,
                 subItems: [
                     { label: 'FAB Lab', path: '/page/fab-lab' },
-                    { label: 'Photo Gallery', path: '/page/photo-gallery' },
+                    // { label: 'Photo Gallery', path: '/page/photo-gallery' },
                     { label: 'Library', path: '/page/library' },
+                    { label: 'Canteen', path: '/page/canteen' },
+                    { label: 'Laboratory Booking', path: '/page/laboratory' },
+                    { label: 'Skill Delivery Platform Kerala', path: '/page/skill-delivery-platform-kerala' },
                     { label: 'Transportation Facility', path: '/page/college-bus' },
                     { label: 'Hostel', path: '/page/hostel' }
                 ]
@@ -48,7 +51,8 @@ const navItems = [
                     { label: 'Institution Industry Cell', path: '/page/institution-industry-cell' },
                     { label: 'Internal Quality Assurance Cell', path: '/page/iqac' }
                 ]
-            }
+            },
+            { label: 'Photo Gallery', path: '/page/photo-gallery' }
         ]
     },
     {
@@ -278,6 +282,10 @@ const NavItem = ({ item, closeMobileMenu }) => {
 const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [orgGroups, setOrgGroups] = useState([]);
+    const [admissionTitle, setAdmissionTitle] = useState('');
+    const [admissionSlug, setAdmissionSlug] = useState('admission');
+    const location = useLocation();
+    const navigate = useNavigate();
 
     useEffect(() => {
         client.fetch(`*[_type == "organization"]{ name, slug, "category": category->title }`).then(data => {
@@ -292,6 +300,21 @@ const Navbar = () => {
             }));
             setOrgGroups(formattedGroups);
         }).catch(console.error);
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        client.fetch(`*[_type == "admission"][0]`)
+            .then(data => {
+                if (!active || !data?.title) return;
+                setAdmissionTitle(data.title);
+                setAdmissionSlug(data.title.toLowerCase().replace(/\s+/g, '-'));
+            })
+            .catch(error => {
+                if (active) console.error('Failed to fetch admissions content:', error);
+            });
+
+        return () => { active = false; };
     }, []);
 
     // Prevent body scrolling when mobile menu drawer is open
@@ -331,6 +354,8 @@ const Navbar = () => {
     });
 
     const closeMobileMenu = () => setIsOpen(false);
+    const admissionPath = `/page/${admissionSlug}`;
+    const isAdmissionPage = location.pathname === admissionPath;
 
     return (
         <>
@@ -385,6 +410,22 @@ const Navbar = () => {
                             <NavItem key={index} item={item} closeMobileMenu={closeMobileMenu} />
                         ))}
                     </ul>
+
+                    {!isAdmissionPage && (
+                        <button
+                            onClick={() => navigate(admissionPath)}
+                            aria-label={admissionTitle || 'Admissions'}
+                            title={admissionTitle || 'Admissions'}
+                            className="group absolute right-4 top-1/2 hidden max-w-[44px] -translate-y-1/2 items-center gap-2 overflow-hidden rounded-full border-2 border-white/20 bg-accent px-1 py-2 font-display font-bold text-white shadow-md transition-[max-width,background-color] duration-300 hover:max-w-[280px] hover:bg-secondary focus-visible:max-w-[280px] focus-visible:bg-secondary lg:inline-flex"
+                        >
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/20">
+                                <GraduationCap className="h-5 w-5" />
+                            </span>
+                            <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm uppercase opacity-0 transition-all duration-300 group-hover:max-w-[220px] group-hover:opacity-100 group-focus-visible:max-w-[220px] group-focus-visible:opacity-100">
+                                {admissionTitle || 'Admissions'}
+                            </span>
+                        </button>
+                    )}
 
                     {/* Mobile Action Buttons (Bell & Hamburger) */}
                     <div className="ml-auto flex items-center gap-2 lg:hidden shrink-0">
@@ -442,6 +483,20 @@ const Navbar = () => {
                             <NavItem key={index} item={item} closeMobileMenu={closeMobileMenu} />
                         ))}
                     </ul>
+                    {!isAdmissionPage && (
+                        <div className="border-t border-white/10 p-4">
+                            <button
+                                onClick={() => {
+                                    closeMobileMenu();
+                                    navigate(admissionPath);
+                                }}
+                                className="flex w-full items-center gap-3 rounded-xl bg-accent px-4 py-3 font-display font-black uppercase text-white transition hover:bg-secondary"
+                            >
+                                <GraduationCap size={20} />
+                                {admissionTitle || 'Admissions'}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </>
